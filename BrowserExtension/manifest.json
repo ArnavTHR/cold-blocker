@@ -1,0 +1,29 @@
+{
+    "manifest_version": 3,
+
+    "name": "ColdBlocker",
+
+    "version": "0.2.0",
+
+    "description": "Local website blocking companion for ColdBlocker.",
+
+    "permissions": [
+        "declarativeNetRequest",
+        "nativeMessaging",
+        "alarms"
+    ],
+
+    "host_permissions": [
+        "*://*.youtube.com/*",
+        "*://*.youtu.be/*",
+        "*://*.youtube-nocookie.com/*"
+    ],
+
+    "background": {
+        "service_worker": "background.js"
+    },
+
+    "action": {
+        "default_title": "ColdBlocker"
+    }
+}
