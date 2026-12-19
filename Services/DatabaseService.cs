@@ -9,6 +9,35 @@ namespace ColdBlocker.Services
 {
     public static class DatabaseService
     {
+
+        private static void EnsureObjectiveColumn(
+    SqliteConnection connection)
+{
+    using var check = connection.CreateCommand();
+
+    check.CommandText = """
+        SELECT COUNT(*)
+        FROM pragma_table_info('FocusSessions')
+        WHERE name = 'Objective';
+        """;
+
+    long count = Convert.ToInt64(
+        check.ExecuteScalar()
+    );
+
+    if (count == 0)
+    {
+        using var alter = connection.CreateCommand();
+
+        alter.CommandText = """
+            ALTER TABLE FocusSessions
+            ADD COLUMN Objective TEXT NOT NULL
+            DEFAULT 'Focus session';
+            """;
+
+        alter.ExecuteNonQuery();
+    }
+}
         private static readonly string FolderPath =
             Path.Combine(
                 Environment.GetFolderPath(
@@ -68,28 +97,35 @@ namespace ColdBlocker.Services
             command.ExecuteNonQuery();
         }
 
-        public static void SaveFocusSession(int durationSeconds)
-        {
-            using var connection =
-                new SqliteConnection(ConnectionString);
+        public static void SaveFocusSession(
+    int durationSeconds,
+    string objective = "Focus session")
+{
+    using var connection =
+        new SqliteConnection(ConnectionString);
 
-            connection.Open();
+    connection.Open();
 
-            using var command = connection.CreateCommand();
+    using var command = connection.CreateCommand();
 
-            command.CommandText = """
-                INSERT INTO FocusSessions (DurationSeconds)
-                VALUES ($duration);
-                """;
+    command.CommandText = """
+        INSERT INTO FocusSessions
+        (DurationSeconds, Objective)
+        VALUES ($duration, $objective);
+        """;
 
-            command.Parameters.AddWithValue(
-                "$duration",
-                durationSeconds
-            );
+    command.Parameters.AddWithValue(
+        "$duration",
+        durationSeconds
+    );
 
-            command.ExecuteNonQuery();
-        }
+    command.Parameters.AddWithValue(
+        "$objective",
+        objective
+    );
 
+    command.ExecuteNonQuery();
+}
         public static (long TotalSeconds, long SessionCount)
             GetFocusStatistics()
         {

@@ -12,7 +12,11 @@ namespace ColdBlocker.Views
 {
     public partial class DashboardView : UserControl
     {
-        private const int SessionDuration = 10;
+        private int SessionDuration = 25 * 60;
+
+private string sessionObjective = string.Empty;
+
+private bool sessionStarted = false;
 
         private readonly DispatcherTimer timer;
 
@@ -58,7 +62,116 @@ namespace ColdBlocker.Views
                 );
             }
         }
+        private bool TryGetDuration(out int durationSeconds)
+{
+    durationSeconds = 0;
 
+    bool validHours = int.TryParse(
+        HoursInput.Text,
+        out int hours
+    );
+
+    bool validMinutes = int.TryParse(
+        MinutesInput.Text,
+        out int minutes
+    );
+
+    if (!validHours || !validMinutes)
+    {
+        ShowDurationError(
+            "Please enter valid numbers."
+        );
+
+        return false;
+    }
+
+    if (hours < 0 || hours > 24)
+    {
+        ShowDurationError(
+            "Hours must be between 0 and 24."
+        );
+
+        return false;
+    }
+
+    if (minutes < 0 || minutes > 59)
+    {
+        ShowDurationError(
+            "Minutes must be between 0 and 59."
+        );
+
+        return false;
+    }
+
+    durationSeconds =
+        (hours * 3600) + (minutes * 60);
+
+    if (durationSeconds < 60 ||
+        durationSeconds > 86400)
+    {
+        ShowDurationError(
+            "Select a duration between 1 minute and 24 hours."
+        );
+
+        return false;
+    }
+
+    DurationError.Visibility = Visibility.Collapsed;
+
+    return true;
+}
+private void ShowDurationError(string message)
+{
+    DurationError.Text = message;
+
+    DurationError.Visibility = Visibility.Visible;
+}
+private void DurationInput_Changed(
+    object sender,
+    TextChangedEventArgs e)
+{
+    if (!IsLoaded || sessionStarted)
+    {
+        return;
+    }
+
+    if (TryGetDuration(out int duration))
+    {
+        SessionDuration = duration;
+
+        UpdateDisplay();
+    }
+}
+private void Preset_Click(
+    object sender,
+    RoutedEventArgs e)
+{
+    if (sessionStarted)
+    {
+        return;
+    }
+
+    if (sender is Button button &&
+        int.TryParse(
+            button.Tag?.ToString(),
+            out int minutes))
+    {
+        int hours = minutes / 60;
+
+        int remainingMinutes = minutes % 60;
+
+        HoursInput.Text = hours.ToString();
+
+        MinutesInput.Text =
+            remainingMinutes.ToString();
+
+        SessionDuration = minutes * 60;
+
+        UpdateDisplay();
+    }
+}
+
+        
         private bool SyncBlocking(bool enable)
         {
             try
@@ -119,26 +232,61 @@ private void StartButton_Click(
         }
 
         stopwatch.Stop();
+
         timer.Stop();
 
         StartButton.Content = "Resume";
+
         StatusText.Text = "Paused";
 
         UpdateDisplay();
+
+        return;
     }
-    else
+
+    if (!sessionStarted)
     {
-        if (!SyncBlocking(true))
+        if (!TryGetDuration(out int duration))
         {
             return;
         }
 
-        stopwatch.Start();
-        timer.Start();
+        SessionDuration = duration;
 
-        StartButton.Content = "Pause";
-        StatusText.Text = "Focusing";
+        sessionObjective =
+            ObjectiveInput.Text.Trim();
+
+        if (string.IsNullOrWhiteSpace(
+            sessionObjective))
+        {
+            sessionObjective = "Focus session";
+        }
     }
+
+    if (!SyncBlocking(true))
+    {
+        return;
+    }
+
+    sessionStarted = true;
+
+    SessionConfiguration.Visibility =
+        Visibility.Collapsed;
+
+    ActiveObjective.Text = sessionObjective;
+
+    ActiveObjective.Visibility =
+        Visibility.Visible;
+
+    stopwatch.Start();
+
+    timer.Start();
+
+    StartButton.Content = "Pause";
+
+    StatusText.Text = "Focusing";
+
+    UpdateDisplay();
 }
         private void ResetButton_Click(
             object sender,
@@ -164,33 +312,47 @@ private void StartButton_Click(
         }
 
         private void UpdateDisplay()
-        {
-            int elapsed = Math.Min(
-                (int)stopwatch.Elapsed.TotalSeconds,
-                SessionDuration
-            );
+{
+    int elapsed = Math.Min(
+        (int)stopwatch.Elapsed.TotalSeconds,
+        SessionDuration
+    );
 
-            int remaining = SessionDuration - elapsed;
+    int remaining = SessionDuration - elapsed;
 
-            int minutes = remaining / 60;
-            int seconds = remaining % 60;
+    int hours = remaining / 3600;
 
-            TimerText.Text = $"{minutes:00}:{seconds:00}";
+    int minutes = (remaining % 3600) / 60;
 
-            TimerProgress.Maximum = SessionDuration;
-            TimerProgress.Value = elapsed;
+    int seconds = remaining % 60;
 
-            long total = totalFocusSeconds + elapsed;
+    if (SessionDuration >= 3600)
+    {
+        TimerText.Text =
+            $"{hours:00}:{minutes:00}:{seconds:00}";
+    }
+    else
+    {
+        TimerText.Text =
+            $"{minutes:00}:{seconds:00}";
+    }
 
-            long hours = total / 3600;
-            long focusMinutes = (total % 3600) / 60;
+    TimerProgress.Maximum = SessionDuration;
 
-            FocusTimeText.Text =
-                $"{hours}h {focusMinutes:00}m";
+    TimerProgress.Value = elapsed;
 
-            SessionCountText.Text =
-                completedSessions.ToString();
-        }
+    long total = totalFocusSeconds + elapsed;
+
+    long totalHours = total / 3600;
+
+    long focusMinutes = (total % 3600) / 60;
+
+    FocusTimeText.Text =
+        $"{totalHours}h {focusMinutes:00}m";
+
+    SessionCountText.Text =
+        completedSessions.ToString();
+}
 
         private void CompleteSession()
         {
@@ -232,18 +394,29 @@ private void StartButton_Click(
         }
 
         private void ResetTimer()
-        {
-            timer.Stop();
+{
+    timer.Stop();
 
-            stopwatch.Reset();
+    stopwatch.Reset();
 
-            SyncBlocking(false);
+    SyncBlocking(false);
 
-            StartButton.Content = "Start";
+    sessionStarted = false;
 
-            StatusText.Text = "Idle";
+    SessionConfiguration.Visibility =
+        Visibility.Visible;
 
-            UpdateDisplay();
-        }
+    ActiveObjective.Visibility =
+        Visibility.Collapsed;
+
+    StartButton.Content = "Start";
+
+    StatusText.Text = "Idle";
+
+    DurationError.Visibility =
+        Visibility.Collapsed;
+
+    UpdateDisplay();
+}
     }
 }

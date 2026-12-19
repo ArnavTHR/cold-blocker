@@ -90,7 +90,149 @@
                     Padding="36">
 
                 <StackPanel>
+<!-- Session configuration -->
 
+<StackPanel x:Name="SessionConfiguration"
+            Margin="0,0,0,30">
+
+    <!-- Study objective -->
+
+    <TextBlock Text="SESSION OBJECTIVE"
+               FontSize="12"
+               Margin="0,0,0,10"
+               Foreground="{StaticResource SecondaryTextBrush}"/>
+
+    <TextBox x:Name="ObjectiveInput"
+             Height="44"
+             FontSize="15"
+             MaxLength="150"
+             Padding="12,0"
+             VerticalContentAlignment="Center"
+             Background="{StaticResource BackgroundBrush}"
+             Foreground="{StaticResource PrimaryTextBrush}"
+             CaretBrush="{StaticResource AccentBrush}"
+             BorderBrush="{StaticResource BorderBrush}"
+             BorderThickness="1"/>
+
+    <!-- Duration heading -->
+
+    <TextBlock Text="SESSION DURATION"
+               FontSize="12"
+               Margin="0,24,0,12"
+               Foreground="{StaticResource SecondaryTextBrush}"/>
+
+    <!-- Quick duration presets -->
+
+    <UniformGrid Columns="4"
+                 Margin="0,0,0,20">
+
+        <Button Content="25 min"
+                Tag="25"
+                Margin="0,0,6,0"
+                Padding="4,0"
+                Style="{StaticResource PrimaryButtonStyle}"
+                Click="Preset_Click"/>
+
+        <Button Content="50 min"
+                Tag="50"
+                Margin="3,0,3,0"
+                Padding="4,0"
+                Style="{StaticResource PrimaryButtonStyle}"
+                Click="Preset_Click"/>
+
+        <Button Content="90 min"
+                Tag="90"
+                Margin="3,0,3,0"
+                Padding="4,0"
+                Style="{StaticResource PrimaryButtonStyle}"
+                Click="Preset_Click"/>
+
+        <Button Content="180 min"
+                Tag="180"
+                Margin="6,0,0,0"
+                Padding="4,0"
+                Style="{StaticResource PrimaryButtonStyle}"
+                Click="Preset_Click"/>
+
+    </UniformGrid>
+
+    <!-- Custom duration -->
+
+    <StackPanel Orientation="Horizontal"
+                HorizontalAlignment="Center">
+
+        <StackPanel Margin="0,0,18,0">
+
+            <TextBlock Text="HOURS"
+                       FontSize="11"
+                       Margin="0,0,0,6"
+                       HorizontalAlignment="Center"
+                       Foreground="{StaticResource SecondaryTextBrush}"/>
+
+            <TextBox x:Name="HoursInput"
+                     Text="0"
+                     Width="100"
+                     Height="46"
+                     MaxLength="2"
+                     FontSize="22"
+                     TextAlignment="Center"
+                     VerticalContentAlignment="Center"
+                     Background="{StaticResource BackgroundBrush}"
+                     Foreground="{StaticResource PrimaryTextBrush}"
+                     CaretBrush="{StaticResource AccentBrush}"
+                     BorderBrush="{StaticResource BorderBrush}"
+                     TextChanged="DurationInput_Changed"/>
+
+        </StackPanel>
+
+        <StackPanel>
+
+            <TextBlock Text="MINUTES"
+                       FontSize="11"
+                       Margin="0,0,0,6"
+                       HorizontalAlignment="Center"
+                       Foreground="{StaticResource SecondaryTextBrush}"/>
+
+            <TextBox x:Name="MinutesInput"
+                     Text="25"
+                     Width="100"
+                     Height="46"
+                     MaxLength="2"
+                     FontSize="22"
+                     TextAlignment="Center"
+                     VerticalContentAlignment="Center"
+                     Background="{StaticResource BackgroundBrush}"
+                     Foreground="{StaticResource PrimaryTextBrush}"
+                     CaretBrush="{StaticResource AccentBrush}"
+                     BorderBrush="{StaticResource BorderBrush}"
+                     TextChanged="DurationInput_Changed"/>
+
+        </StackPanel>
+
+    </StackPanel>
+
+    <!-- Input validation -->
+
+    <TextBlock x:Name="DurationError"
+               Foreground="{StaticResource DangerBrush}"
+               FontSize="13"
+               HorizontalAlignment="Center"
+               Margin="0,12,0,0"
+               Visibility="Collapsed"/>
+
+</StackPanel>
+
+<!-- Active session objective -->
+
+<TextBlock x:Name="ActiveObjective"
+           FontSize="18"
+           FontWeight="Bold"
+           TextWrapping="Wrap"
+           TextAlignment="Center"
+           HorizontalAlignment="Center"
+           Margin="0,0,0,20"
+           Visibility="Collapsed"
+           Foreground="{StaticResource PrimaryTextBrush}"/>
                     <TextBlock Text="FOCUS TIMER"
                                FontSize="13"
                                HorizontalAlignment="Center"
