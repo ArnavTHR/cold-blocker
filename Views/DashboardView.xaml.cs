@@ -5,6 +5,8 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using ColdBlocker.Services;
 using Microsoft.Data.Sqlite;
+using System.IO;
+
 
 namespace ColdBlocker.Views
 {
@@ -57,29 +59,82 @@ private void LoadStatistics()
     }
 }
 
-        private void StartButton_Click(
-            object sender,
-            RoutedEventArgs e)
+private bool SyncBlocking(bool enable)
+{
+    try
+    {
+        if (enable)
         {
-            if (stopwatch.IsRunning)
+            int remainingSeconds =
+                SessionDuration -
+                (int)stopwatch.Elapsed.TotalSeconds;
+
+            if (remainingSeconds <= 0)
             {
-                stopwatch.Stop();
-                timer.Stop();
-
-                StartButton.Content = "Resume";
-                StatusText.Text = "Paused";
-
-                UpdateDisplay();
+                return false;
             }
-            else
-            {
-                stopwatch.Start();
-                timer.Start();
 
-                StartButton.Content = "Pause";
-                StatusText.Text = "Focusing";
-            }
+            BlockingService.StartBlocking(
+                remainingSeconds
+            );
         }
+        else
+        {
+            BlockingService.StopBlocking();
+        }
+
+        return true;
+    }
+    catch (Exception ex) when (
+        ex is IOException ||
+        ex is UnauthorizedAccessException ||
+        ex is SqliteException)
+    {
+        MessageBox.Show(
+            "Unable to update blocking state.\n\n"
+            + ex.Message,
+            "ColdBlocker",
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning
+        );
+
+        return false;
+    }
+}
+
+private void StartButton_Click(
+    object sender,
+    RoutedEventArgs e)
+{
+    if (stopwatch.IsRunning)
+    {
+        if (!SyncBlocking(false))
+        {
+            return;
+        }
+
+        stopwatch.Stop();
+        timer.Stop();
+
+        StartButton.Content = "Resume";
+        StatusText.Text = "Paused";
+
+        UpdateDisplay();
+    }
+    else
+    {
+        if (!SyncBlocking(true))
+        {
+            return;
+        }
+
+        stopwatch.Start();
+        timer.Start();
+
+        StartButton.Content = "Pause";
+        StatusText.Text = "Focusing";
+    }
+}
 
         private void ResetButton_Click(
             object sender,
@@ -168,15 +223,19 @@ private void LoadStatistics()
     }
 }
 
-        private void ResetTimer()
-        {
-            timer.Stop();
-            stopwatch.Reset();
+private void ResetTimer()
+{
+    timer.Stop();
 
-            StartButton.Content = "Start";
-            StatusText.Text = "Idle";
+    stopwatch.Reset();
 
-            UpdateDisplay();
-        }
+    SyncBlocking(false);
+
+    StartButton.Content = "Start";
+
+    StatusText.Text = "Idle";
+
+    UpdateDisplay();
+}
     }
 }

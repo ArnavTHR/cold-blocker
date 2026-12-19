@@ -32,4 +32,21 @@ public partial class App : Application
 
         base.OnStartup(e);
     }
+    protected override void OnExit(ExitEventArgs e)
+{
+    try
+    {
+        BlockingService.StopBlocking();
+    }
+    catch (Exception ex) when (
+        ex is IOException ||
+        ex is UnauthorizedAccessException)
+    {
+        System.Diagnostics.Debug.WriteLine(
+            ex.Message
+        );
+    }
+
+    base.OnExit(e);
+}
 }

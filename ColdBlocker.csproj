@@ -11,5 +11,11 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
   </ItemGroup>
+    <ItemGroup>
+    <Compile Remove="Bridge\**\*.cs" />
+    <None Remove="Bridge\**\*" />
+    <Content Remove="Bridge\**\*" />
+    <EmbeddedResource Remove="Bridge\**\*" />
+</ItemGroup>
 
 </Project>

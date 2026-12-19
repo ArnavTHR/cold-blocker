@@ -1,6 +1,34 @@
 const RULE_ID = 1;
 
-async function enableBlocking() {
+const HOST_NAME = "com.coldblocker.bridge";
+
+const QUICK_DOMAINS = [
+    "youtube.com",
+    "youtu.be",
+    "instagram.com",
+    "x.com",
+    "discord.com"
+];
+
+let nativePort = null;
+
+let desktopState = null;
+
+let updateQueue = Promise.resolve();
+
+
+// Apply website blocking rules
+
+async function enableBlocking(domains, badge) {
+
+    const uniqueDomains = [...new Set(domains)];
+
+    if (uniqueDomains.length === 0) {
+
+        await disableBlocking();
+
+        return;
+    }
 
     await chrome.declarativeNetRequest.updateSessionRules({
 
@@ -17,13 +45,8 @@ async function enableBlocking() {
                 },
 
                 condition: {
-                    requestDomains: [
-                        "youtube.com",
-                        "youtu.be",
-                        "instagram.com",
-                        "x.com",
-                        "discord.com"
-                    ],
+
+                    requestDomains: uniqueDomains,
 
                     resourceTypes: [
                         "main_frame",
@@ -35,16 +58,18 @@ async function enableBlocking() {
     });
 
     await chrome.action.setBadgeText({
-        text: "ON"
+        text: badge
     });
-    await protectExistingTabs();
 
     await chrome.action.setBadgeBackgroundColor({
         color: "#25855A"
     });
 
-    console.log("ColdBlocker activated.");
+    await protectExistingTabs();
 }
+
+
+// Remove website blocking rules
 
 async function disableBlocking() {
 
@@ -55,40 +80,223 @@ async function disableBlocking() {
     await chrome.action.setBadgeText({
         text: ""
     });
-
-    console.log("ColdBlocker deactivated.");
 }
 
-chrome.action.onClicked.addListener(async () => {
 
-    const rules =
-        await chrome.declarativeNetRequest.getSessionRules();
+// Check whether desktop session is active
 
-    const isActive =
-        rules.some(rule => rule.id === RULE_ID);
+function desktopIsActive() {
 
-    if (isActive) {
+    return (
+        desktopState !== null &&
+        desktopState.active === true &&
+        desktopState.endsAt > Date.now()
+    );
+}
 
-        await chrome.alarms.clear("unlock");
 
-        await disableBlocking();
+// Synchronize all blocking rules
+
+async function refreshBlocking() {
+
+    if (desktopIsActive()) {
+
+        await chrome.alarms.clear("quick-end");
+
+        await chrome.alarms.create("desktop-end", {
+            when: desktopState.endsAt
+        });
+
+        const domains = desktopState.websites.filter(
+            domain =>
+                typeof domain === "string" &&
+                domain.length <= 253 &&
+                /^[a-z0-9.-]+$/i.test(domain)
+        );
+
+        await enableBlocking(domains, "APP");
+
+        return;
+    }
+
+    await chrome.alarms.clear("desktop-end");
+
+    const quickAlarm =
+        await chrome.alarms.get("quick-end");
+
+    if (
+        quickAlarm &&
+        quickAlarm.scheduledTime > Date.now()
+    ) {
+
+        await enableBlocking(QUICK_DOMAINS, "1m");
 
     } else {
 
-        await chrome.alarms.create("unlock", {
-            delayInMinutes: 1
-        });
-
-        await enableBlocking();
-    }
-});
-
-chrome.alarms.onAlarm.addListener(async (alarm) => {
-
-    if (alarm.name === "unlock") {
         await disableBlocking();
     }
+}
+
+
+// Process updates sequentially
+
+function enqueue(operation) {
+
+    updateQueue = updateQueue
+        .then(operation)
+        .catch(async error => {
+
+            console.error("ColdBlocker error:", error);
+
+            await disableBlocking();
+
+            await chrome.action.setBadgeText({
+                text: "ERR"
+            });
+        });
+}
+
+
+// Connect to our C# native messaging bridge
+
+function connectBridge() {
+
+    if (nativePort !== null) {
+        return;
+    }
+
+    const port = chrome.runtime.connectNative(
+        HOST_NAME
+    );
+
+    nativePort = port;
+
+    port.onMessage.addListener(state => {
+
+        if (nativePort !== port) {
+            return;
+        }
+
+        enqueue(async () => {
+
+            if (
+                state.active === true &&
+                Number.isFinite(state.endsAt) &&
+                Array.isArray(state.websites)
+            ) {
+
+                desktopState = state;
+
+            } else {
+
+                desktopState = null;
+            }
+
+            await refreshBlocking();
+        });
+    });
+
+    port.onDisconnect.addListener(() => {
+
+        const error = chrome.runtime.lastError;
+
+        if (error) {
+
+            console.error(
+                "Bridge disconnected:",
+                error.message
+            );
+        }
+
+        if (nativePort !== port) {
+            return;
+        }
+
+        nativePort = null;
+
+        enqueue(async () => {
+
+            desktopState = null;
+
+            await refreshBlocking();
+        });
+
+        chrome.alarms.create("reconnect", {
+            delayInMinutes: 0.5
+        });
+    });
+}
+
+
+// Standalone one-minute blocking
+
+chrome.action.onClicked.addListener(() => {
+
+    enqueue(async () => {
+
+        if (desktopIsActive()) {
+
+            console.log(
+                "Desktop focus session is active."
+            );
+
+            return;
+        }
+
+        const quickAlarm =
+            await chrome.alarms.get("quick-end");
+
+        if (
+            quickAlarm &&
+            quickAlarm.scheduledTime > Date.now()
+        ) {
+
+            await chrome.alarms.clear("quick-end");
+
+        } else {
+
+            await chrome.alarms.create("quick-end", {
+                delayInMinutes: 1
+            });
+        }
+
+        await refreshBlocking();
+    });
 });
+
+
+// Handle expiration and reconnection
+
+chrome.alarms.onAlarm.addListener(alarm => {
+
+    if (alarm.name === "reconnect") {
+
+        connectBridge();
+
+        return;
+    }
+
+    if (
+        alarm.name === "desktop-end" ||
+        alarm.name === "quick-end"
+    ) {
+
+        enqueue(refreshBlocking);
+    }
+});
+
+
+// Connect when Chrome starts
+
+chrome.runtime.onStartup.addListener(
+    connectBridge
+);
+
+chrome.runtime.onInstalled.addListener(
+    connectBridge
+);
+
+connectBridge();
 
 // ==========================================
 // ColdBlocker - Tab protection
