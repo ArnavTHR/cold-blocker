@@ -3,33 +3,59 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using ColdBlocker.Services;
+using Microsoft.Data.Sqlite;
 
 namespace ColdBlocker.Views
 {
     public partial class DashboardView : UserControl
     {
-        private const int SessionDuration = 25 * 60;
+        private const int SessionDuration = 10;
 
         private readonly DispatcherTimer timer;
 
         private readonly Stopwatch stopwatch = new();
 
-        private int completedSessions = 0;
+        private long completedSessions = 0;
 
-        private int totalFocusSeconds = 0;
+        private long totalFocusSeconds = 0;
 
         public DashboardView()
-        {
-            InitializeComponent();
+{
+    InitializeComponent();
 
-            timer = new DispatcherTimer();
+    timer = new DispatcherTimer();
 
-            timer.Interval = TimeSpan.FromMilliseconds(250);
+    timer.Interval = TimeSpan.FromMilliseconds(250);
 
-            timer.Tick += Timer_Tick;
+    timer.Tick += Timer_Tick;
 
-            UpdateDisplay();
-        }
+    LoadStatistics();
+
+    UpdateDisplay();
+}
+
+private void LoadStatistics()
+{
+    try
+    {
+        var statistics =
+            DatabaseService.GetFocusStatistics();
+
+        completedSessions = statistics.SessionCount;
+
+        totalFocusSeconds = statistics.TotalSeconds;
+    }
+    catch (SqliteException ex)
+    {
+        MessageBox.Show(
+            "Unable to load statistics.\n\n" + ex.Message,
+            "ColdBlocker Database Error",
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning
+        );
+    }
+}
 
         private void StartButton_Click(
             object sender,
@@ -91,10 +117,10 @@ namespace ColdBlocker.Views
             TimerProgress.Maximum = SessionDuration;
             TimerProgress.Value = elapsed;
 
-            int total = totalFocusSeconds + elapsed;
+            long total = totalFocusSeconds + elapsed;
 
-            int hours = total / 3600;
-            int focusMinutes = (total % 3600) / 60;
+            long hours = total / 3600;
+            long focusMinutes = (total % 3600) / 60;
 
             FocusTimeText.Text =
                 $"{hours}h {focusMinutes:00}m";
@@ -104,20 +130,43 @@ namespace ColdBlocker.Views
         }
 
         private void CompleteSession()
-        {
-            completedSessions++;
+{
+    timer.Stop();
 
-            totalFocusSeconds += SessionDuration;
+    stopwatch.Stop();
 
-            ResetTimer();
+    try
+    {
+        DatabaseService.SaveFocusSession(
+            SessionDuration
+        );
 
-            MessageBox.Show(
-                "Focus session completed!",
-                "ColdBlocker",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information
-            );
-        }
+        completedSessions++;
+
+        totalFocusSeconds += SessionDuration;
+
+        ResetTimer();
+
+        MessageBox.Show(
+            "Focus session completed and saved!",
+            "ColdBlocker",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information
+        );
+    }
+    catch (SqliteException ex)
+    {
+        ResetTimer();
+
+        MessageBox.Show(
+            "Session completed, but could not be saved.\n\n"
+            + ex.Message,
+            "ColdBlocker Database Error",
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning
+        );
+    }
+}
 
         private void ResetTimer()
         {
