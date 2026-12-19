@@ -156,5 +156,16 @@ namespace ColdBlocker.Views
                 success ? "SuccessBrush" : "DangerBrush"
             );
         }
+        private void ManageApplications_Click(
+    object sender,
+    RoutedEventArgs e)
+{
+    ApplicationManagerWindow window = new()
+    {
+        Owner = Window.GetWindow(this)
+    };
+
+    window.ShowDialog();
+}
     }
 }

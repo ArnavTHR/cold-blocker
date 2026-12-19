@@ -1,5 +1,7 @@
-using System.Collections.Generic;
+
+using ColdBlocker.Models;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Microsoft.Data.Sqlite;
 
@@ -49,6 +51,15 @@ namespace ColdBlocker.Services
                 (
                     Id INTEGER PRIMARY KEY,
                     Domain TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    CreatedAt TEXT NOT NULL
+                        DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE TABLE IF NOT EXISTS BlockedApplications
+                (
+                    Id INTEGER PRIMARY KEY,
+                    AppName TEXT NOT NULL,
+                    ExecutablePath TEXT NOT NULL UNIQUE COLLATE NOCASE,
                     CreatedAt TEXT NOT NULL
                         DEFAULT CURRENT_TIMESTAMP
                 );
@@ -108,6 +119,7 @@ namespace ColdBlocker.Services
 
             return (0, 0);
         }
+
         public static bool AddWebsite(string domain)
         {
             using var connection =
@@ -118,10 +130,10 @@ namespace ColdBlocker.Services
             using var command = connection.CreateCommand();
 
             command.CommandText = """
-        INSERT INTO BlockedWebsites (Domain)
-        VALUES ($domain)
-        ON CONFLICT(Domain) DO NOTHING;
-        """;
+                INSERT INTO BlockedWebsites (Domain)
+                VALUES ($domain)
+                ON CONFLICT(Domain) DO NOTHING;
+                """;
 
             command.Parameters.AddWithValue(
                 "$domain",
@@ -130,6 +142,7 @@ namespace ColdBlocker.Services
 
             return command.ExecuteNonQuery() > 0;
         }
+
         public static List<string> GetBlockedWebsites()
         {
             List<string> websites = new();
@@ -142,10 +155,10 @@ namespace ColdBlocker.Services
             using var command = connection.CreateCommand();
 
             command.CommandText = """
-        SELECT Domain
-        FROM BlockedWebsites
-        ORDER BY Domain ASC;
-        """;
+                SELECT Domain
+                FROM BlockedWebsites
+                ORDER BY Domain ASC;
+                """;
 
             using var reader = command.ExecuteReader();
 
@@ -156,6 +169,7 @@ namespace ColdBlocker.Services
 
             return websites;
         }
+
         public static void RemoveWebsite(string domain)
         {
             using var connection =
@@ -166,14 +180,96 @@ namespace ColdBlocker.Services
             using var command = connection.CreateCommand();
 
             command.CommandText = """
-        DELETE FROM BlockedWebsites
-        WHERE Domain = $domain;
-        """;
+                DELETE FROM BlockedWebsites
+                WHERE Domain = $domain;
+                """;
 
             command.Parameters.AddWithValue(
                 "$domain",
                 domain
             );
+
+            command.ExecuteNonQuery();
+        }
+
+        public static bool AddApplication(BlockedApplication app)
+        {
+            using var connection =
+                new SqliteConnection(ConnectionString);
+
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = """
+                INSERT INTO BlockedApplications
+                (AppName, ExecutablePath)
+                VALUES ($name, $path)
+                ON CONFLICT(ExecutablePath) DO NOTHING;
+                """;
+
+            command.Parameters.AddWithValue(
+                "$name",
+                app.AppName
+            );
+
+            command.Parameters.AddWithValue(
+                "$path",
+                app.ExecutablePath
+            );
+
+            return command.ExecuteNonQuery() > 0;
+        }
+
+        public static List<BlockedApplication> GetBlockedApplications()
+        {
+            List<BlockedApplication> applications = new();
+
+            using var connection =
+                new SqliteConnection(ConnectionString);
+
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = """
+                SELECT Id, AppName, ExecutablePath
+                FROM BlockedApplications
+                ORDER BY AppName COLLATE NOCASE;
+                """;
+
+            using var reader = command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                applications.Add(
+                    new BlockedApplication
+                    {
+                        Id = reader.GetInt64(0),
+                        AppName = reader.GetString(1),
+                        ExecutablePath = reader.GetString(2)
+                    }
+                );
+            }
+
+            return applications;
+        }
+
+        public static void RemoveApplication(long id)
+        {
+            using var connection =
+                new SqliteConnection(ConnectionString);
+
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = """
+                DELETE FROM BlockedApplications
+                WHERE Id = $id;
+                """;
+
+            command.Parameters.AddWithValue("$id", id);
 
             command.ExecuteNonQuery();
         }

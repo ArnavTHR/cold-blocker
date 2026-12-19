@@ -74,13 +74,27 @@
 
         <!-- Website counter -->
 
-        <TextBlock x:Name="WebsiteCountText"
-                   Grid.Row="1"
-                   Text="WEBSITES (0)"
-                   FontSize="13"
-                   Margin="0,28,0,14"
-                   Foreground="{StaticResource SecondaryTextBrush}"/>
+       <Grid Grid.Row="1"
+      Margin="0,24,0,14">
 
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+
+    <TextBlock x:Name="WebsiteCountText"
+               Grid.Column="0"
+               Text="WEBSITES (0)"
+               FontSize="13"
+               VerticalAlignment="Center"
+               Foreground="{StaticResource SecondaryTextBrush}"/>
+
+    <Button Grid.Column="1"
+            Content="Manage Applications"
+            Style="{StaticResource PrimaryButtonStyle}"
+            Click="ManageApplications_Click"/>
+
+</Grid>
         <!-- Website list area -->
 
         <Grid Grid.Row="2">
