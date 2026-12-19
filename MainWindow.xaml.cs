@@ -23,6 +23,9 @@ namespace ColdBlocker
                 Dashboard.Visibility = pageName == "Dashboard"
     ? Visibility.Visible
     : Visibility.Collapsed;
+                Blocklists.Visibility = pageName == "Blocklists"
+                ? Visibility.Visible
+                : Visibility.Collapsed;
 
                 PageDescription.Text = pageName switch
                 {

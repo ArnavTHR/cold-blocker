@@ -1,4 +1,4 @@
-
+using System.Collections.Generic;
 using System;
 using System.IO;
 using Microsoft.Data.Sqlite;
@@ -42,6 +42,14 @@ namespace ColdBlocker.Services
                     DurationSeconds INTEGER NOT NULL
                         CHECK (DurationSeconds > 0),
                     CompletedAt TEXT NOT NULL
+                        DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE TABLE IF NOT EXISTS BlockedWebsites
+                (
+                    Id INTEGER PRIMARY KEY,
+                    Domain TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    CreatedAt TEXT NOT NULL
                         DEFAULT CURRENT_TIMESTAMP
                 );
                 """;
@@ -99,6 +107,75 @@ namespace ColdBlocker.Services
             }
 
             return (0, 0);
+        }
+        public static bool AddWebsite(string domain)
+        {
+            using var connection =
+                new SqliteConnection(ConnectionString);
+
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = """
+        INSERT INTO BlockedWebsites (Domain)
+        VALUES ($domain)
+        ON CONFLICT(Domain) DO NOTHING;
+        """;
+
+            command.Parameters.AddWithValue(
+                "$domain",
+                domain
+            );
+
+            return command.ExecuteNonQuery() > 0;
+        }
+        public static List<string> GetBlockedWebsites()
+        {
+            List<string> websites = new();
+
+            using var connection =
+                new SqliteConnection(ConnectionString);
+
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = """
+        SELECT Domain
+        FROM BlockedWebsites
+        ORDER BY Domain ASC;
+        """;
+
+            using var reader = command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                websites.Add(reader.GetString(0));
+            }
+
+            return websites;
+        }
+        public static void RemoveWebsite(string domain)
+        {
+            using var connection =
+                new SqliteConnection(ConnectionString);
+
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = """
+        DELETE FROM BlockedWebsites
+        WHERE Domain = $domain;
+        """;
+
+            command.Parameters.AddWithValue(
+                "$domain",
+                domain
+            );
+
+            command.ExecuteNonQuery();
         }
     }
 }
