@@ -5,10 +5,12 @@ namespace ColdBlocker
 {
     public partial class MainWindow : Window
     {
-        public MainWindow()
-        {
-            InitializeComponent();
-        }
+public MainWindow()
+{
+    InitializeComponent();
+
+    InitializeTrayIcon();
+}
 
         private void Navigation_Click(
             object sender,

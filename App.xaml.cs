@@ -1,52 +1,106 @@
 ﻿using System;
 using System.IO;
+using System.Threading;
 using System.Windows;
+
 using Microsoft.Data.Sqlite;
 using ColdBlocker.Services;
 
-namespace ColdBlocker;
-
-public partial class App : Application
+namespace ColdBlocker
 {
-    protected override void OnStartup(StartupEventArgs e)
+    public partial class App : Application
     {
-        try
+        private Mutex? instanceMutex;
+
+        private bool ownsInstance = false;
+
+        // ==========================================
+        // APPLICATION STARTUP
+        // ==========================================
+
+        protected override void OnStartup(
+            StartupEventArgs e)
         {
-            DatabaseService.Initialize();
-        }
-        catch (Exception ex) when (
-            ex is SqliteException ||
-            ex is IOException ||
-            ex is UnauthorizedAccessException)
-        {
-            MessageBox.Show(
-                "Unable to initialize database.\n\n" + ex.Message,
-                "ColdBlocker Database Error",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error
+            instanceMutex = new Mutex(
+                true,
+                @"Local\ColdBlocker_Desktop_Instance",
+                out ownsInstance
             );
 
-            Shutdown();
-            return;
+            // Prevent multiple application instances
+
+            if (!ownsInstance)
+            {
+                MessageBox.Show(
+                    "ColdBlocker is already running.\n\n" +
+                    "Open it from the Windows system tray.",
+                    "ColdBlocker",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information
+                );
+
+                Shutdown();
+
+                return;
+            }
+
+            // Initialize SQLite database
+
+            try
+            {
+                DatabaseService.Initialize();
+            }
+            catch (Exception ex) when (
+                ex is SqliteException ||
+                ex is IOException ||
+                ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show(
+                    "Unable to initialize database.\n\n"
+                    + ex.Message,
+                    "ColdBlocker Database Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error
+                );
+
+                Shutdown();
+
+                return;
+            }
+
+            base.OnStartup(e);
         }
 
-        base.OnStartup(e);
-    }
-    protected override void OnExit(ExitEventArgs e)
-{
-    try
-    {
-        BlockingService.StopBlocking();
-    }
-    catch (Exception ex) when (
-        ex is IOException ||
-        ex is UnauthorizedAccessException)
-    {
-        System.Diagnostics.Debug.WriteLine(
-            ex.Message
-        );
-    }
+        // ==========================================
+        // APPLICATION SHUTDOWN
+        // ==========================================
 
-    base.OnExit(e);
-}
+        protected override void OnExit(
+            ExitEventArgs e)
+        {
+            if (ownsInstance)
+            {
+                try
+                {
+                    BlockingService.StopBlocking();
+
+                    ApplicationBlockerService.Stop();
+                }
+                catch (Exception ex) when (
+                    ex is IOException ||
+                    ex is UnauthorizedAccessException)
+                {
+                    System.Diagnostics.Debug.WriteLine(
+                        ex.Message
+                    );
+                }
+
+                instanceMutex?.ReleaseMutex();
+            }
+
+            instanceMutex?.Dispose();
+
+            base.OnExit(e);
+        }
+    }
 }
