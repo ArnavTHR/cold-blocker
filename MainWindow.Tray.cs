@@ -18,13 +18,44 @@ namespace ColdBlocker
         // ==========================================
         // INITIALIZE SYSTEM TRAY
         // ==========================================
+        private Drawing.Icon LoadTrayIcon()
+{
+    try
+    {
+        var resource = Application.GetResourceStream(
+            new Uri(
+                "pack://application:,,,/Assets/ColdBlocker.ico",
+                UriKind.Absolute
+            )
+        );
 
+        if (resource == null)
+        {
+            return (Drawing.Icon)
+                Drawing.SystemIcons.Application.Clone();
+        }
+
+        using var stream = resource.Stream;
+
+        using var icon = new Drawing.Icon(
+            stream,
+            16,
+            16
+        );
+
+        return (Drawing.Icon)icon.Clone();
+    }
+    catch (Exception)
+    {
+        return (Drawing.Icon)
+            Drawing.SystemIcons.Application.Clone();
+    }
+}
         private void InitializeTrayIcon()
         {
             trayIcon = new Forms.NotifyIcon
             {
-                Icon = Drawing.SystemIcons.Application,
-
+                Icon = LoadTrayIcon(),
                 Text = "ColdBlocker",
 
                 Visible = true
@@ -203,10 +234,11 @@ namespace ColdBlocker
             if (trayIcon != null)
             {
                 trayIcon.Visible = false;
+trayIcon.ContextMenuStrip?.Dispose();
 
-                trayIcon.ContextMenuStrip?.Dispose();
+trayIcon.Icon?.Dispose();
 
-                trayIcon.Dispose();
+trayIcon.Dispose();
 
                 trayIcon = null;
             }

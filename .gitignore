@@ -514,3 +514,25 @@ challenge*.txt
 recovery.json
 blocking-state.json
 blocking-state.json.tmp
+# ColdBlocker build outputs
+publish/
+releases/
+dist/
+artifacts/
+Installer/Output/
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Private configuration
+challenge.txt
+session.json
+settings.json
+blocking-state.json
+
+# Temporary files
+*.tmp

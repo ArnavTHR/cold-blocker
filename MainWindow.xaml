@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:ColdBlocker.Views"
         Title="ColdBlocker"
+        Icon="Assets/ColdBlocker.ico"
         Height="750"
         Width="1200"
         MinHeight="600"
@@ -15,10 +16,8 @@
     <Grid>
 
         <Grid.ColumnDefinitions>
-
             <ColumnDefinition Width="230"/>
             <ColumnDefinition Width="*"/>
-
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar -->
@@ -35,18 +34,31 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Application branding -->
-                <StackPanel Grid.Row="0"
-                            Margin="10,0,0,32">
+                <!-- ColdBlocker branding -->
 
-                    <TextBlock Text="> ColdBlocker"
-                               FontSize="22"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource AccentBrush}"/>
+                <StackPanel Grid.Row="0"
+                            Margin="8,0,0,32">
+
+                    <StackPanel Orientation="Horizontal">
+
+                        <Image Source="Assets/ColdBlocker.png"
+                               Width="38"
+                               Height="38"
+                               Stretch="Uniform"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                        <TextBlock Text="ColdBlocker"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0"
+                                   Foreground="{StaticResource PrimaryTextBrush}"/>
+
+                    </StackPanel>
 
                     <TextBlock Text="v0.9.0"
                                FontSize="12"
-                               Margin="0,6,0,0"
+                               Margin="46,5,0,0"
                                Foreground="{StaticResource SecondaryTextBrush}"/>
 
                 </StackPanel>
@@ -63,7 +75,7 @@
                                    Foreground="{StaticResource SecondaryTextBrush}"/>
 
                         <RadioButton x:Name="DashboardNavigation"
-             Content="Dashboard"
+                                     Content="Dashboard"
                                      GroupName="Navigation"
                                      IsChecked="True"
                                      Style="{StaticResource NavigationButtonStyle}"
@@ -85,7 +97,7 @@
                                    Foreground="{StaticResource SecondaryTextBrush}"/>
 
                         <RadioButton x:Name="PlannerNavigation"
-             Content="Study Planner"
+                                     Content="Study Planner"
                                      GroupName="Navigation"
                                      Style="{StaticResource NavigationButtonStyle}"
                                      Click="Navigation_Click"/>
@@ -159,35 +171,39 @@
                 x:Name="Blocklists"
                 Grid.Row="2"
                 Visibility="Collapsed"/>
+
             <views:PlannerView
-    x:Name="Planner"
-    Grid.Row="2"
-    Visibility="Collapsed"/>
-    <views:PomodoroView
-    x:Name="Pomodoro"
-    Grid.Row="2"
-    Visibility="Collapsed"/>
+                x:Name="Planner"
+                Grid.Row="2"
+                Visibility="Collapsed"/>
 
-<views:HabitsView
-    x:Name="Habits"
-    Grid.Row="2"
-    Visibility="Collapsed"/>
-    <views:StatisticsView
-    x:Name="Statistics"
-    Grid.Row="2"
-    Visibility="Collapsed"/>
+            <views:PomodoroView
+                x:Name="Pomodoro"
+                Grid.Row="2"
+                Visibility="Collapsed"/>
 
-<views:SettingsView
-    x:Name="Settings"
-    Grid.Row="2"
-    Visibility="Collapsed"/>
-    <views:FocusSessionsView
-    x:Name="FocusSessions"
-    Grid.Row="2"
-    Visibility="Collapsed"/>
+            <views:HabitsView
+                x:Name="Habits"
+                Grid.Row="2"
+                Visibility="Collapsed"/>
+
+            <views:StatisticsView
+                x:Name="Statistics"
+                Grid.Row="2"
+                Visibility="Collapsed"/>
+
+            <views:SettingsView
+                x:Name="Settings"
+                Grid.Row="2"
+                Visibility="Collapsed"/>
+
+            <views:FocusSessionsView
+                x:Name="FocusSessions"
+                Grid.Row="2"
+                Visibility="Collapsed"/>
+
         </Grid>
 
     </Grid>
 
 </Window>
-

@@ -5,46 +5,38 @@
         <!-- Application configuration -->
 
         <OutputType>WinExe</OutputType>
-
         <TargetFramework>net10.0-windows</TargetFramework>
-
         <Nullable>enable</Nullable>
-
         <ImplicitUsings>enable</ImplicitUsings>
 
         <UseWPF>true</UseWPF>
-
         <UseWindowsForms>true</UseWindowsForms>
 
-        <!-- STEP 21.6 — Application metadata -->
+        <!-- Application metadata -->
 
         <AssemblyName>ColdBlocker</AssemblyName>
-
         <RootNamespace>ColdBlocker</RootNamespace>
-
         <Product>ColdBlocker</Product>
-
         <Title>ColdBlocker</Title>
 
         <Description>Local-first distraction blocker and productivity manager.</Description>
 
-        <!-- Application version -->
+        <!-- Application icon -->
+
+        <ApplicationIcon>Assets\ColdBlocker.ico</ApplicationIcon>
+
+        <!-- Version -->
 
         <Version>0.9.0</Version>
-
         <AssemblyVersion>0.9.0.0</AssemblyVersion>
-
         <FileVersion>0.9.0.0</FileVersion>
-
         <InformationalVersion>0.9.0</InformationalVersion>
-
-        <!-- Keep Git commit hashes out of the displayed version -->
 
         <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 
     </PropertyGroup>
 
-    <!-- SQLite database dependency -->
+    <!-- SQLite -->
 
     <ItemGroup>
 
@@ -53,27 +45,36 @@
 
     </ItemGroup>
 
-    <!-- Exclude the separate browser bridge project -->
+    <!-- Exclude browser bridge and generated releases -->
 
     <ItemGroup>
 
         <Compile Remove="Bridge\**\*.cs" />
-
         <None Remove="Bridge\**\*" />
-
         <Content Remove="Bridge\**\*" />
-
         <EmbeddedResource Remove="Bridge\**\*" />
+
+        <Compile Remove="publish\**\*" />
+        <None Remove="publish\**\*" />
+        <Content Remove="publish\**\*" />
 
     </ItemGroup>
 
-    <!-- Prevent WPF and Windows Forms namespace conflicts -->
+    <!-- Prevent namespace conflicts -->
 
     <ItemGroup>
 
         <Using Remove="System.Windows.Forms" />
-
         <Using Remove="System.Drawing" />
+
+    </ItemGroup>
+
+    <!-- Embedded branding -->
+
+    <ItemGroup>
+
+        <Resource Include="Assets\ColdBlocker.ico" />
+        <Resource Include="Assets\ColdBlocker.png" />
 
     </ItemGroup>
 
