@@ -536,3 +536,5 @@ blocking-state.json
 
 # Temporary files
 *.tmp
+# ColdBlocker generated and private files
+Installer/Generated/
