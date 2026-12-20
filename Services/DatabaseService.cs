@@ -18,7 +18,7 @@ namespace ColdBlocker.Services
     check.CommandText = """
         SELECT COUNT(*)
         FROM pragma_table_info('FocusSessions')
-        WHERE name = 'Objective';
+        WHERE name = 'Objective' COLLATE NOCASE;
         """;
 
     long count = Convert.ToInt64(
@@ -95,6 +95,7 @@ namespace ColdBlocker.Services
                 """;
 
             command.ExecuteNonQuery();
+            EnsureObjectiveColumn(connection);
         }
 
         public static void SaveFocusSession(

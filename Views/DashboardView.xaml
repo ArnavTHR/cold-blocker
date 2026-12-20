@@ -94,7 +94,82 @@
 
 <StackPanel x:Name="SessionConfiguration"
             Margin="0,0,0,30">
+<!-- Blocking mode -->
 
+<TextBlock Text="BLOCKING MODE"
+           FontSize="12"
+           Margin="0,0,0,12"
+           Foreground="{StaticResource SecondaryTextBrush}"/>
+
+<Grid Margin="0,0,0,24">
+
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- Soft Block -->
+
+    <Border Grid.Column="0"
+            Background="#101C17"
+            BorderBrush="#284637"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="18"
+            Margin="0,0,6,0">
+
+        <StackPanel>
+
+            <RadioButton x:Name="SoftMode"
+                         GroupName="BlockingMode"
+                         Content="Soft Block"
+                         IsChecked="True"
+                         FontSize="17"
+                         FontWeight="Bold"
+                         Cursor="Hand"
+                         Foreground="{StaticResource SuccessBrush}"/>
+
+            <TextBlock Text="Pause or end your session anytime."
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Margin="0,10,0,0"
+                       Foreground="{StaticResource SecondaryTextBrush}"/>
+
+        </StackPanel>
+
+    </Border>
+
+    <!-- Hard Block -->
+
+    <Border Grid.Column="1"
+            Background="#211314"
+            BorderBrush="#522629"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="18"
+            Margin="6,0,0,0">
+
+        <StackPanel>
+
+            <RadioButton x:Name="HardMode"
+                         GroupName="BlockingMode"
+                         Content="Hard Block"
+                         FontSize="17"
+                         FontWeight="Bold"
+                         Cursor="Hand"
+                         Foreground="{StaticResource DangerBrush}"/>
+
+            <TextBlock Text="Typing challenge or 3-hour recovery."
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Margin="0,10,0,0"
+                       Foreground="{StaticResource SecondaryTextBrush}"/>
+
+        </StackPanel>
+
+    </Border>
+
+</Grid>
     <!-- Study objective -->
 
     <TextBlock Text="SESSION OBJECTIVE"
@@ -271,7 +346,8 @@
                                 Cursor="Hand"
                                 Click="StartButton_Click"/>
 
-                        <Button Content="Reset"
+                        <Button x:Name="ResetButton"
+        Content="Reset"
                                 Width="110"
                                 Height="44"
                                 Margin="14,0,0,0"
@@ -283,6 +359,47 @@
                                 Click="ResetButton_Click"/>
 
                     </StackPanel>
+                    <!-- Hard Block controls -->
+
+<StackPanel x:Name="HardBlockControls"
+            Visibility="Collapsed"
+            Margin="0,24,0,0">
+
+    <TextBlock Text="● HARD BLOCK ACTIVE"
+               FontSize="14"
+               FontWeight="Bold"
+               HorizontalAlignment="Center"
+               Foreground="{StaticResource DangerBrush}"/>
+
+    <TextBlock Text="Your session is currently locked."
+               FontSize="13"
+               HorizontalAlignment="Center"
+               Margin="0,8,0,18"
+               Foreground="{StaticResource SecondaryTextBrush}"/>
+
+    <StackPanel Orientation="Horizontal"
+                HorizontalAlignment="Center">
+
+        <Button Content="Typing Challenge"
+                Style="{StaticResource PrimaryButtonStyle}"
+                Click="OpenChallenge_Click"/>
+
+        <Button x:Name="RecoveryButton"
+                Content="Emergency Recovery"
+                Margin="12,0,0,0"
+                Style="{StaticResource DangerButtonStyle}"
+                Click="RecoveryButton_Click"/>
+
+    </StackPanel>
+
+    <TextBlock x:Name="RecoveryCountdown"
+               FontSize="15"
+               HorizontalAlignment="Center"
+               Margin="0,18,0,0"
+               Foreground="{StaticResource DangerBrush}"
+               Visibility="Collapsed"/>
+
+</StackPanel>
 
                 </StackPanel>
 

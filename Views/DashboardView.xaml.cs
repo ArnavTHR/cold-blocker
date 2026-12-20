@@ -17,6 +17,13 @@ namespace ColdBlocker.Views
 private string sessionObjective = string.Empty;
 
 private bool sessionStarted = false;
+private bool isHardBlock = false;
+
+private string activeChallenge = string.Empty;
+
+private TimeSpan? recoveryAt = null;
+
+private ChallengeWindow? challengeWindow = null;
 
         private readonly DispatcherTimer timer;
 
@@ -220,10 +227,40 @@ private void Preset_Click(
                 return false;
             }
         }
+private void UpdateModeControls()
+{
+    bool locked = sessionStarted && isHardBlock;
+
+    StartButton.Visibility = locked
+        ? Visibility.Collapsed
+        : Visibility.Visible;
+
+    ResetButton.Visibility = locked
+        ? Visibility.Collapsed
+        : Visibility.Visible;
+
+    HardBlockControls.Visibility = locked
+        ? Visibility.Visible
+        : Visibility.Collapsed;
+
+    if (Window.GetWindow(this) is MainWindow main)
+    {
+        main.Blocklists.IsEnabled = !locked;
+    }
+}
 private void StartButton_Click(
     object sender,
     RoutedEventArgs e)
 {
+    // Prevent normal interruption during Hard Block
+
+    if (sessionStarted && isHardBlock)
+    {
+        return;
+    }
+
+    // Handle pausing a Soft Block session
+
     if (stopwatch.IsRunning)
     {
         if (!SyncBlocking(false))
@@ -244,6 +281,8 @@ private void StartButton_Click(
         return;
     }
 
+    // Configure a new session
+
     if (!sessionStarted)
     {
         if (!TryGetDuration(out int duration))
@@ -256,12 +295,65 @@ private void StartButton_Click(
         sessionObjective =
             ObjectiveInput.Text.Trim();
 
-        if (string.IsNullOrWhiteSpace(
-            sessionObjective))
+        if (string.IsNullOrWhiteSpace(sessionObjective))
         {
             sessionObjective = "Focus session";
         }
+
+        isHardBlock = HardMode.IsChecked == true;
+
+        // Configure Hard Block
+
+        if (isHardBlock)
+        {
+            try
+            {
+                activeChallenge =
+                    ChallengeService.LoadChallenge();
+            }
+            catch (Exception ex) when (
+                ex is IOException ||
+                ex is UnauthorizedAccessException ||
+                ex is InvalidDataException)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Challenge unavailable",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning
+                );
+
+                isHardBlock = false;
+
+                return;
+            }
+
+            var confirmation = MessageBox.Show(
+                $"Objective: {sessionObjective}\n\n" +
+                $"Duration: {SessionDuration / 60} minutes\n" +
+                $"Challenge: {activeChallenge.Length} characters\n\n" +
+                "You cannot pause or reset this session normally.\n\n" +
+                "Early recovery requires completing the typing " +
+                "challenge or waiting three hours.\n\n" +
+                "Start Hard Block?",
+                "Confirm Hard Block",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No
+            );
+
+            if (confirmation != MessageBoxResult.Yes)
+            {
+                isHardBlock = false;
+
+                activeChallenge = string.Empty;
+
+                return;
+            }
+        }
     }
+
+    // Activate website and application restrictions
 
     if (!SyncBlocking(true))
     {
@@ -284,33 +376,163 @@ private void StartButton_Click(
 
     StartButton.Content = "Pause";
 
-    StatusText.Text = "Focusing";
+    StatusText.Text = isHardBlock
+        ? "Locked"
+        : "Focusing";
+
+    UpdateModeControls();
 
     UpdateDisplay();
 }
-        private void ResetButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            ResetTimer();
-        }
+private void OpenChallenge_Click(
+    object sender,
+    RoutedEventArgs e)
+{
+    if (!sessionStarted || !isHardBlock)
+    {
+        return;
+    }
 
+    if (challengeWindow != null)
+    {
+        challengeWindow.Activate();
+
+        return;
+    }
+
+    challengeWindow = new ChallengeWindow(
+        activeChallenge
+    );
+
+    challengeWindow.Owner = Window.GetWindow(this);
+
+    bool? completed = challengeWindow.ShowDialog();
+
+    challengeWindow = null;
+
+    if (completed == true &&
+        sessionStarted &&
+        isHardBlock)
+    {
+        ResetTimer();
+
+        MessageBox.Show(
+            "Session ended through typing challenge.",
+            "ColdBlocker",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information
+        );
+    }
+}
+private void RecoveryButton_Click(
+    object sender,
+    RoutedEventArgs e)
+{
+    if (!sessionStarted ||
+        !isHardBlock ||
+        recoveryAt.HasValue)
+    {
+        return;
+    }
+
+    var confirmation = MessageBox.Show(
+        "Start emergency recovery?\n\n" +
+        "Your restrictions will remain active for " +
+        "up to three more hours.\n\n" +
+        "If your original session expires earlier, " +
+        "it will end normally.",
+        "Emergency Recovery",
+        MessageBoxButton.YesNo,
+        MessageBoxImage.Warning,
+        MessageBoxResult.No
+    );
+
+    if (confirmation != MessageBoxResult.Yes ||
+        !sessionStarted ||
+        !isHardBlock)
+    {
+        return;
+    }
+
+    recoveryAt =
+        stopwatch.Elapsed + TimeSpan.FromSeconds(15);
+
+    RecoveryButton.IsEnabled = false;
+
+    RecoveryCountdown.Visibility =
+        Visibility.Visible;
+
+    UpdateRecoveryCountdown();
+}
+private void UpdateRecoveryCountdown()
+{
+    if (!recoveryAt.HasValue)
+    {
+        return;
+    }
+
+    TimeSpan remaining =
+        recoveryAt.Value - stopwatch.Elapsed;
+
+    if (remaining <= TimeSpan.Zero)
+    {
+        ResetTimer();
+
+        MessageBox.Show(
+            "Emergency recovery completed.",
+            "ColdBlocker",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information
+        );
+
+        return;
+    }
+
+    RecoveryCountdown.Text =
+        $"Emergency recovery in {remaining:hh\\:mm\\:ss}";
+}
+private void ResetButton_Click(
+    object sender,
+    RoutedEventArgs e)
+{
+    if (sessionStarted && isHardBlock)
+    {
+        return;
+    }
+
+    ResetTimer();
+}
         private void Timer_Tick(
-            object? sender,
-            EventArgs e)
+    object? sender,
+    EventArgs e)
+{
+    UpdateDisplay();
+
+    // Check normal session completion
+
+    if (stopwatch.Elapsed.TotalSeconds >= SessionDuration)
+    {
+        CompleteSession();
+
+        return;
+    }
+
+    // Check emergency recovery
+
+    if (isHardBlock && recoveryAt.HasValue)
+    {
+        UpdateRecoveryCountdown();
+
+        if (!sessionStarted)
         {
-            UpdateDisplay();
-
-            if (stopwatch.Elapsed.TotalSeconds >= SessionDuration)
-            {
-                CompleteSession();
-
-                return;
-            }
-
-            ApplicationBlockerService.CheckForegroundWindow();
+            return;
         }
+    }
 
+    // Continue restricting selected applications
+
+    ApplicationBlockerService.CheckForegroundWindow();
+}
         private void UpdateDisplay()
 {
     int elapsed = Math.Min(
@@ -393,7 +615,7 @@ private void StartButton_Click(
             }
         }
 
-        private void ResetTimer()
+private void ResetTimer()
 {
     timer.Stop();
 
@@ -402,6 +624,26 @@ private void StartButton_Click(
     SyncBlocking(false);
 
     sessionStarted = false;
+
+    isHardBlock = false;
+
+    activeChallenge = string.Empty;
+
+    recoveryAt = null;
+
+    // Close any open challenge window
+
+    if (challengeWindow != null)
+    {
+        challengeWindow.Close();
+
+        challengeWindow = null;
+    }
+
+    RecoveryButton.IsEnabled = true;
+
+    RecoveryCountdown.Visibility =
+        Visibility.Collapsed;
 
     SessionConfiguration.Visibility =
         Visibility.Visible;
@@ -415,6 +657,8 @@ private void StartButton_Click(
 
     DurationError.Visibility =
         Visibility.Collapsed;
+
+    UpdateModeControls();
 
     UpdateDisplay();
 }

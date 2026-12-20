@@ -507,3 +507,10 @@ bin/
 obj/
 
 
+# Private challenge and recovery data
+challenge.txt
+challenge-backup.txt
+challenge*.txt
+recovery.json
+blocking-state.json
+blocking-state.json.tmp
