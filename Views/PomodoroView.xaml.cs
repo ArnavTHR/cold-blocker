@@ -24,6 +24,7 @@ namespace ColdBlocker.Views
         private int breakSeconds = 0;
 
         private bool cycleActive;
+        public bool HasActiveCycle => cycleActive;
         private bool onBreak;
         private bool longBreak;
 

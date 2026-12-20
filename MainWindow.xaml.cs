@@ -1,11 +1,18 @@
-﻿using System.Windows;
+﻿using System;
+using System.Windows;
 using System.Windows.Controls;
+using Microsoft.Data.Sqlite;
 using ColdBlocker.Models;
+using ColdBlocker.Services;
 
 namespace ColdBlocker
 {
     public partial class MainWindow : Window
     {
+        // STEP 20 — Scheduling engine
+
+        private readonly SchedulerService scheduler = new();
+
         public MainWindow()
         {
             InitializeComponent();
@@ -14,16 +21,9 @@ namespace ColdBlocker
 
             Pomodoro.ConnectDashboard(Dashboard);
 
-            // STEP 19.7 — CHANGE 1
-            // Apply saved preferences when ColdBlocker starts.
-            // You already added this correctly.
-
             Dashboard.ApplyDefaultSettings();
 
             Pomodoro.ApplyDefaultSettings();
-
-            // Automatically update Dashboard and Pomodoro
-            // whenever the user saves new settings.
 
             Settings.SettingsSaved += () =>
             {
@@ -32,7 +32,33 @@ namespace ColdBlocker
                 Pomodoro.ApplyDefaultSettings();
             };
 
-            // END OF CHANGE 1
+            // STEP 20 — Connect Focus Sessions to Planner
+
+            FocusSessions.PlannerRequested += () =>
+            {
+                PlannerNavigation.IsChecked = true;
+
+                NavigateTo("Study Planner");
+            };
+
+            FocusSessions.SessionRequested +=
+                OpenPlannerTask;
+
+            // STEP 20 — Prevent overlapping sessions
+
+            scheduler.CanStartSession = () =>
+                !Dashboard.HasActiveSession &&
+                !Pomodoro.HasActiveCycle;
+
+            // STEP 20 — Handle scheduled sessions
+
+            scheduler.SessionDue += StartScheduledSession;
+
+            // Start monitoring after the window loads
+
+            Loaded += (_, _) => scheduler.Start();
+
+            Closed += (_, _) => scheduler.Stop();
         }
 
         private void Navigation_Click(
@@ -82,23 +108,22 @@ namespace ColdBlocker
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
-            // STEP 19.7 — CHANGE 2
-            // Show Statistics only when selected.
-            // Hide it when another page is selected.
-
             Statistics.Visibility =
                 pageName == "Statistics"
                     ? Visibility.Visible
                     : Visibility.Collapsed;
-
-            // Show Settings only when selected.
 
             Settings.Visibility =
                 pageName == "Settings"
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
-            // END OF CHANGE 2
+            // STEP 20 — Focus Sessions visibility
+
+            FocusSessions.Visibility =
+                pageName == "Focus Sessions"
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
 
             if (pageName == "Habits")
             {
@@ -110,22 +135,22 @@ namespace ColdBlocker
                 Planner.LoadTasks();
             }
 
-            // STEP 19.7 — CHANGE 3
-            // Refresh statistics whenever the page opens.
-
             if (pageName == "Statistics")
             {
                 Statistics.LoadStatistics();
             }
-
-            // Load saved preferences whenever Settings opens.
 
             if (pageName == "Settings")
             {
                 Settings.LoadSettings();
             }
 
-            // END OF CHANGE 3
+            // STEP 20 — Refresh scheduled sessions
+
+            if (pageName == "Focus Sessions")
+            {
+                FocusSessions.LoadSessions();
+            }
 
             PageDescription.Text = pageName switch
             {
@@ -133,7 +158,7 @@ namespace ColdBlocker
                     "Ready to focus.",
 
                 "Focus Sessions" =>
-                    "Create and manage your focus sessions.",
+                    "Manage upcoming sessions and automatic schedules.",
 
                 "Blocklists" =>
                     "Choose websites and applications to block.",
@@ -163,8 +188,17 @@ namespace ColdBlocker
 
         public void OpenPlannerTask(StudyTask task)
         {
-            if (Dashboard.HasActiveSession)
+            // STEP 20 — Prevent overlapping sessions
+
+            if (Dashboard.HasActiveSession ||
+                Pomodoro.HasActiveCycle)
             {
+                MessageBox.Show(
+                    "A focus session or Pomodoro cycle " +
+                    "is already active.",
+                    "ColdBlocker"
+                );
+
                 return;
             }
 
@@ -173,6 +207,57 @@ namespace ColdBlocker
             NavigateTo("Dashboard");
 
             Dashboard.StartPlannedSession(task);
+
+            // STEP 20 — Prevent automatic duplicate starts
+
+            if (Dashboard.HasActiveSession)
+            {
+                try
+                {
+                    DatabaseService.MarkScheduleTriggered(
+                        task.Id
+                    );
+                }
+                catch (SqliteException ex)
+                {
+                    MessageBox.Show(
+                        "Session started, but its schedule " +
+                        "could not be updated.\n\n" +
+                        ex.Message,
+                        "ColdBlocker"
+                    );
+                }
+            }
+        }
+
+        // ==========================================
+        // STEP 20 — AUTOMATIC SCHEDULING
+        // ==========================================
+
+        private void StartScheduledSession(StudyTask task)
+        {
+            if (Dashboard.HasActiveSession ||
+                Pomodoro.HasActiveCycle)
+            {
+                return;
+            }
+
+            // Bring ColdBlocker back from the tray
+            // so the user can see the scheduled session.
+
+            Show();
+
+            if (WindowState == WindowState.Minimized)
+            {
+                WindowState = WindowState.Normal;
+            }
+
+            Activate();
+
+            // Existing Dashboard logic handles
+            // Hard Block confirmation.
+
+            OpenPlannerTask(task);
         }
     }
 }

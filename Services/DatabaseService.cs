@@ -50,10 +50,12 @@ namespace ColdBlocker.Services
             Path.Combine(FolderPath, "coldblocker.db");
 
         private static readonly string ConnectionString =
-            new SqliteConnectionStringBuilder
-            {
-                DataSource = DatabasePath
-            }.ToString();
+    new SqliteConnectionStringBuilder
+    {
+        DataSource = DatabasePath,
+
+        ForeignKeys = true
+    }.ToString();
 
                 public static void Initialize()
         {
@@ -127,6 +129,7 @@ namespace ColdBlocker.Services
 
             EnsureObjectiveColumn(connection);
             InitializeHabits();
+            InitializeScheduling();
         }
         public static void SaveFocusSession(
     int durationSeconds,
