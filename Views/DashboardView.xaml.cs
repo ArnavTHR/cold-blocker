@@ -968,7 +968,7 @@ namespace ColdBlocker.Views
 
                 totalFocusSeconds += SessionDuration;
 
-                ResetTimer();
+                ResetTimer(true);
 
                 MessageBox.Show(
                     "Focus session completed and saved!",
@@ -995,7 +995,7 @@ namespace ColdBlocker.Views
         // RESET SESSION AND RELEASE RESTRICTIONS
         // ==========================================
 
-        private void ResetTimer()
+        private void ResetTimer(bool completed = false)
         {
             timer.Stop();
 
@@ -1058,6 +1058,7 @@ namespace ColdBlocker.Views
             UpdateModeControls();
 
             UpdateDisplay();
+            NotifyPomodoroEnded(completed);
         }
 
         // ==========================================

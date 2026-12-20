@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 
 namespace ColdBlocker.Services
 {
-    public static class DatabaseService
+    public static partial class DatabaseService
     {
 
         private static void EnsureObjectiveColumn(
@@ -55,7 +55,7 @@ namespace ColdBlocker.Services
                 DataSource = DatabasePath
             }.ToString();
 
-        public static void Initialize()
+                public static void Initialize()
         {
             Directory.CreateDirectory(FolderPath);
 
@@ -73,7 +73,9 @@ namespace ColdBlocker.Services
                     DurationSeconds INTEGER NOT NULL
                         CHECK (DurationSeconds > 0),
                     CompletedAt TEXT NOT NULL
-                        DEFAULT CURRENT_TIMESTAMP
+                        DEFAULT CURRENT_TIMESTAMP,
+                    Objective TEXT NOT NULL
+                        DEFAULT 'Focus session'
                 );
 
                 CREATE TABLE IF NOT EXISTS BlockedWebsites
@@ -92,12 +94,40 @@ namespace ColdBlocker.Services
                     CreatedAt TEXT NOT NULL
                         DEFAULT CURRENT_TIMESTAMP
                 );
+
+                CREATE TABLE IF NOT EXISTS StudyTasks
+                (
+                    Id INTEGER PRIMARY KEY,
+                    Subject TEXT NOT NULL,
+                    Objective TEXT NOT NULL,
+                    ScheduledAt TEXT NOT NULL,
+
+                    DurationMinutes INTEGER NOT NULL
+                        CHECK (DurationMinutes BETWEEN 1 AND 1440),
+
+                    Priority TEXT NOT NULL
+                        CHECK (Priority IN ('Low', 'Medium', 'High')),
+
+                    IsHardBlock INTEGER NOT NULL DEFAULT 0
+                        CHECK (IsHardBlock IN (0, 1)),
+
+                    IsCompleted INTEGER NOT NULL DEFAULT 0
+                        CHECK (IsCompleted IN (0, 1)),
+
+                    CreatedAt TEXT NOT NULL
+                        DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE INDEX IF NOT EXISTS
+                    IX_StudyTasks_ScheduledAt
+                    ON StudyTasks(ScheduledAt);
                 """;
 
             command.ExecuteNonQuery();
-            EnsureObjectiveColumn(connection);
-        }
 
+            EnsureObjectiveColumn(connection);
+            InitializeHabits();
+        }
         public static void SaveFocusSession(
     int durationSeconds,
     string objective = "Focus session")

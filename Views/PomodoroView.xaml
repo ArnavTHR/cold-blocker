@@ -1,0 +1,180 @@
+<UserControl x:Class="ColdBlocker.Views.PomodoroView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="{StaticResource MainFont}"
+    Foreground="{StaticResource PrimaryTextBrush}">
+
+    <UserControl.Resources>
+
+        <Style x:Key="PomodoroInput"
+               TargetType="TextBox">
+
+            <Setter Property="Background"
+                    Value="#0D0D0D"/>
+
+            <Setter Property="Foreground"
+                    Value="{StaticResource PrimaryTextBrush}"/>
+
+            <Setter Property="BorderBrush"
+                    Value="{StaticResource BorderBrush}"/>
+
+            <Setter Property="CaretBrush"
+                    Value="White"/>
+
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="0,8,12,0"/>
+
+        </Style>
+
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+
+        <StackPanel Margin="0,24,12,24">
+
+            <!-- Main timer -->
+
+            <Border Background="{StaticResource CardBrush}"
+                    BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="30">
+
+                <StackPanel>
+
+                    <TextBlock x:Name="PhaseText"
+                               Text="READY TO FOCUS"
+                               FontSize="14"
+                               HorizontalAlignment="Center"
+                               Foreground="{StaticResource AccentBrush}"/>
+
+                    <TextBlock x:Name="CountdownText"
+                               Text="25:00"
+                               FontSize="76"
+                               FontWeight="Bold"
+                               HorizontalAlignment="Center"
+                               Margin="0,16,0,10"/>
+
+                    <TextBlock x:Name="RoundText"
+                               Text="Round 1 of 4"
+                               FontSize="15"
+                               HorizontalAlignment="Center"
+                               Foreground="{StaticResource SecondaryTextBrush}"/>
+
+                    <ProgressBar x:Name="CycleProgress"
+                                 Height="6"
+                                 Minimum="0"
+                                 Maximum="4"
+                                 Value="0"
+                                 Margin="0,25,0,25"
+                                 Background="#252525"
+                                 Foreground="{StaticResource AccentBrush}"
+                                 BorderThickness="0"/>
+
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Center">
+
+                        <Button x:Name="PomodoroStartButton"
+                                Content="Start Pomodoro"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Width="190"
+                                Click="Start_Click"/>
+
+                        <Button x:Name="PomodoroResetButton"
+                                Content="Reset Cycle"
+                                Style="{StaticResource DangerButtonStyle}"
+                                Width="150"
+                                Height="44"
+                                Margin="12,0,0,0"
+                                Click="Reset_Click"/>
+
+                    </StackPanel>
+
+                </StackPanel>
+
+            </Border>
+
+            <!-- Settings -->
+
+            <Border Background="{StaticResource CardBrush}"
+                    BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="25"
+                    Margin="0,20,0,0">
+
+                <StackPanel x:Name="ConfigurationPanel">
+
+                    <TextBlock Text="CYCLE CONFIGURATION"
+                               FontSize="13"
+                               Foreground="{StaticResource AccentBrush}"/>
+
+                    <TextBlock Text="What are you working on?"
+                               Margin="0,22,0,0"/>
+
+                    <TextBox x:Name="PomodoroObjective"
+                             Text="Focused study"
+                             MaxLength="150"
+                             Style="{StaticResource PomodoroInput}"/>
+
+                    <UniformGrid Columns="2"
+                                 Margin="0,20,0,0">
+
+                        <StackPanel>
+
+                            <TextBlock Text="Focus (minutes)"/>
+
+                            <TextBox x:Name="FocusInput"
+                                     Text="25"
+                                     Style="{StaticResource PomodoroInput}"/>
+
+                        </StackPanel>
+
+                        <StackPanel>
+
+                            <TextBlock Text="Rounds"/>
+
+                            <TextBox x:Name="RoundsInput"
+                                     Text="4"
+                                     Style="{StaticResource PomodoroInput}"/>
+
+                        </StackPanel>
+
+                        <StackPanel Margin="0,18,0,0">
+
+                            <TextBlock Text="Short break (minutes)"/>
+
+                            <TextBox x:Name="ShortBreakInput"
+                                     Text="5"
+                                     Style="{StaticResource PomodoroInput}"/>
+
+                        </StackPanel>
+
+                        <StackPanel Margin="0,18,0,0">
+
+                            <TextBlock Text="Long break (minutes)"/>
+
+                            <TextBox x:Name="LongBreakInput"
+                                     Text="15"
+                                     Style="{StaticResource PomodoroInput}"/>
+
+                        </StackPanel>
+
+                    </UniformGrid>
+
+                    <TextBlock Text="Blocking is active during focus rounds."
+                               Margin="0,22,0,0"
+                               FontSize="13"
+                               TextWrapping="Wrap"
+                               Foreground="{StaticResource SecondaryTextBrush}"/>
+
+                </StackPanel>
+
+            </Border>
+
+        </StackPanel>
+
+    </ScrollViewer>
+
+</UserControl>
