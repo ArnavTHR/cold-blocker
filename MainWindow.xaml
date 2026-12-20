@@ -44,7 +44,7 @@
                                FontWeight="Bold"
                                Foreground="{StaticResource AccentBrush}"/>
 
-                    <TextBlock Text="v0.1.0"
+                    <TextBlock Text="v0.9.0"
                                FontSize="12"
                                Margin="0,6,0,0"
                                Foreground="{StaticResource SecondaryTextBrush}"/>

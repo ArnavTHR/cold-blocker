@@ -119,8 +119,7 @@ namespace ColdBlocker
                 return;
             }
 
-            if (Dashboard.HasActiveSession &&
-                trayIcon != null)
+           if (trayIcon != null)
             {
                 e.Cancel = true;
 
@@ -145,31 +144,53 @@ namespace ColdBlocker
         // ==========================================
 
         private void ExitColdBlocker()
+{
+    // Direct the user to the existing recovery controls
+    // during an active Hard Block.
+
+    if (Dashboard.HasHardSession)
+    {
+        ShowMainWindow();
+
+        DashboardNavigation.IsChecked = true;
+
+        NavigateTo("Dashboard");
+
+        MessageBox.Show(
+            "A Hard Block session is active.\n\n" +
+            "Complete your typing challenge, start " +
+            "emergency recovery, or wait until " +
+            "the session expires.",
+            "ColdBlocker",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information
+        );
+
+        return;
+    }
+
+    if (Dashboard.HasActiveSession)
+    {
+        var result = MessageBox.Show(
+            "Exit ColdBlocker and end the current session?",
+            "Confirm exit",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No
+        );
+
+        if (result != MessageBoxResult.Yes)
         {
-            if (Dashboard.HasActiveSession)
-            {
-                var result = MessageBox.Show(
-                    "Exit ColdBlocker and end the current session?\n\n" +
-                    "Website and application restrictions " +
-                    "will be released.",
-                    "Confirm exit",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning,
-                    MessageBoxResult.No
-                );
-
-                if (result != MessageBoxResult.Yes)
-                {
-                    return;
-                }
-
-                Dashboard.EndSessionForExit();
-            }
-
-            allowExit = true;
-
-            Close();
+            return;
         }
+
+        Dashboard.EndSessionForExit();
+    }
+
+    allowExit = true;
+
+    Close();
+}
 
         // ==========================================
         // RELEASE SYSTEM TRAY RESOURCES

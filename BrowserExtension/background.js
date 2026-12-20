@@ -212,18 +212,34 @@ function connectBridge() {
             return;
         }
 
-        nativePort = null;
+nativePort = null;
 
-        enqueue(async () => {
+// Preserve the existing timed restriction
+// during temporary bridge interruptions.
 
-            desktopState = null;
+enqueue(async () => {
 
-            await refreshBlocking();
+    if (desktopIsActive()) {
+
+        await chrome.action.setBadgeText({
+            text: "SYNC"
         });
 
-        chrome.alarms.create("reconnect", {
-            delayInMinutes: 0.5
+        await chrome.action.setBadgeBackgroundColor({
+            color: "#B7791F"
         });
+
+        return;
+    }
+
+    await refreshBlocking();
+});
+
+// Attempt reconnection after 30 seconds.
+
+chrome.alarms.create("reconnect", {
+    delayInMinutes: 0.5
+});
     });
 }
 

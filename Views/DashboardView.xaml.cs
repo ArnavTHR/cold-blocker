@@ -260,53 +260,71 @@ namespace ColdBlocker.Views
         // ==========================================
 
         private bool SyncBlocking(bool enable)
+{
+    try
+    {
+        if (enable)
         {
-            try
+            TimeSpan remaining =
+                TimeSpan.FromSeconds(SessionDuration)
+                - SessionElapsed;
+
+            // Respect an earlier emergency recovery deadline.
+
+            if (recoveryAt.HasValue)
             {
-                if (enable)
+                TimeSpan recoveryRemaining =
+                    recoveryAt.Value - SessionElapsed;
+
+                if (recoveryRemaining < remaining)
                 {
-                    int remainingSeconds =
-                        SessionDuration -
-                        (int)SessionElapsed.TotalSeconds;
-
-                    if (remainingSeconds <= 0)
-                    {
-                        return false;
-                    }
-
-                    ApplicationBlockerService.Start();
-
-                    BlockingService.StartBlocking(
-                        remainingSeconds
-                    );
+                    remaining = recoveryRemaining;
                 }
-                else
-                {
-                    ApplicationBlockerService.Stop();
-
-                    BlockingService.StopBlocking();
-                }
-
-                return true;
             }
-            catch (Exception ex) when (
-                ex is IOException ||
-                ex is UnauthorizedAccessException ||
-                ex is SqliteException)
-            {
-                ApplicationBlockerService.Stop();
 
-                MessageBox.Show(
-                    "Unable to synchronize restrictions.\n\n"
-                    + ex.Message,
-                    "ColdBlocker",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning
+            int remainingSeconds =
+                (int)Math.Ceiling(
+                    remaining.TotalSeconds
                 );
 
+            if (remainingSeconds <= 0)
+            {
                 return false;
             }
+
+            ApplicationBlockerService.Start();
+
+            BlockingService.StartBlocking(
+                remainingSeconds
+            );
         }
+        else
+        {
+            ApplicationBlockerService.Stop();
+
+            BlockingService.StopBlocking();
+        }
+
+        return true;
+    }
+    catch (Exception ex) when (
+        ex is IOException ||
+        ex is UnauthorizedAccessException ||
+        ex is SqliteException)
+    {
+        ApplicationBlockerService.Stop();
+
+        MessageBox.Show(
+            "Unable to synchronize restrictions.\n\n"
+            + ex.Message,
+            "ColdBlocker",
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning
+        );
+
+        return false;
+    }
+}
 
         // ==========================================
         // SAVE ACTIVE SESSION
@@ -476,7 +494,22 @@ namespace ColdBlocker.Views
 
                 ActiveObjective.Visibility =
                     Visibility.Visible;
+                if (state.RecoveryEndsAt.HasValue)
+                {
+                    long recoveryMilliseconds =
+                        state.RecoveryEndsAt.Value - now;
 
+                    recoveryAt =
+                        SessionElapsed +
+                        TimeSpan.FromMilliseconds(
+                            recoveryMilliseconds
+                        );
+
+                    RecoveryButton.IsEnabled = false;
+
+                    RecoveryCountdown.Visibility =
+                        Visibility.Visible;
+                }
                 if (state.PausedSeconds.HasValue)
                 {
                     BlockingService.StopBlocking();
@@ -505,22 +538,7 @@ namespace ColdBlocker.Views
                         : "Focusing";
                 }
 
-                if (state.RecoveryEndsAt.HasValue)
-                {
-                    long recoveryMilliseconds =
-                        state.RecoveryEndsAt.Value - now;
 
-                    recoveryAt =
-                        SessionElapsed +
-                        TimeSpan.FromMilliseconds(
-                            recoveryMilliseconds
-                        );
-
-                    RecoveryButton.IsEnabled = false;
-
-                    RecoveryCountdown.Visibility =
-                        Visibility.Visible;
-                }
 
                 UpdateModeControls();
 
@@ -631,6 +649,14 @@ namespace ColdBlocker.Views
 
                 sessionObjective =
                     ObjectiveInput.Text.Trim();
+                    // Keep saved session objectives compatible
+// with the session restoration limit.
+
+if (sessionObjective.Length > 150)
+{
+    sessionObjective =
+        sessionObjective.Substring(0, 150);
+}
 
                 if (string.IsNullOrWhiteSpace(
                     sessionObjective))
@@ -820,18 +846,32 @@ namespace ColdBlocker.Views
                 Visibility.Visible;
 
             if (!SaveCurrentSession())
-            {
-                recoveryAt = null;
+{
+    recoveryAt = null;
 
-                RecoveryButton.IsEnabled = true;
+    RecoveryButton.IsEnabled = true;
 
-                RecoveryCountdown.Visibility =
-                    Visibility.Collapsed;
+    RecoveryCountdown.Visibility =
+        Visibility.Collapsed;
 
-                return;
-            }
+    return;
+}
 
-            UpdateRecoveryCountdown();
+// Communicate the earlier recovery deadline
+// to the browser extension.
+
+if (!SyncBlocking(true))
+{
+    MessageBox.Show(
+        "Recovery was saved, but browser synchronization " +
+        "failed. Check the browser extension.",
+        "ColdBlocker",
+        MessageBoxButton.OK,
+        MessageBoxImage.Warning
+    );
+}
+
+UpdateRecoveryCountdown();
         }
 
         private void UpdateRecoveryCountdown()

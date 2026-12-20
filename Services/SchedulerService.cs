@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.Windows.Threading;
 using Microsoft.Data.Sqlite;
 using ColdBlocker.Models;
@@ -12,6 +13,9 @@ namespace ColdBlocker.Services
         private readonly DispatcherTimer timer;
 
         private bool checking;
+
+        private readonly HashSet<(long Id, DateTime Time)>
+            attemptedSchedules = new();
 
         public event Action<StudyTask>? SessionDue;
 
@@ -30,6 +34,8 @@ namespace ColdBlocker.Services
         public void Start()
         {
             timer.Start();
+
+            CheckSchedules();
         }
 
         public void Stop()
@@ -62,6 +68,13 @@ namespace ColdBlocker.Services
 
                 DateTime now = DateTime.Now;
 
+                // Remove expired attempts from memory.
+
+                attemptedSchedules.RemoveWhere(
+                    item =>
+                        item.Time < now.AddMinutes(-5)
+                );
+
                 var enabledTasks =
                     DatabaseService.GetAutoStartTasks();
 
@@ -81,7 +94,10 @@ namespace ColdBlocker.Services
                         enabledTasks.Contains(task.Id) &&
                         !task.IsCompleted &&
                         task.ScheduledAt <= now &&
-                        task.ScheduledAt >= now.AddMinutes(-5)
+                        task.ScheduledAt >= now.AddMinutes(-5) &&
+                        !attemptedSchedules.Contains(
+                            (task.Id, task.ScheduledAt)
+                        )
                     )
                     .OrderBy(task => task.ScheduledAt)
                     .FirstOrDefault();
@@ -91,9 +107,13 @@ namespace ColdBlocker.Services
                     return;
                 }
 
-                DatabaseService.MarkScheduleTriggered(
-                    dueTask.Id
+                // Prevent repeated prompts every 10 seconds.
+
+                attemptedSchedules.Add(
+                    (dueTask.Id, dueTask.ScheduledAt)
                 );
+
+                // MainWindow records successful starts.
 
                 SessionDue?.Invoke(dueTask);
             }
