@@ -1,0 +1,187 @@
+<UserControl x:Class="ColdBlocker.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="{StaticResource MainFont}"
+    Foreground="{StaticResource PrimaryTextBrush}">
+
+    <UserControl.Resources>
+
+        <Style x:Key="SettingsInput"
+               TargetType="TextBox">
+
+            <Setter Property="Background" Value="#0D0D0D"/>
+
+            <Setter Property="Foreground"
+                    Value="{StaticResource PrimaryTextBrush}"/>
+
+            <Setter Property="BorderBrush"
+                    Value="{StaticResource BorderBrush}"/>
+
+            <Setter Property="CaretBrush" Value="White"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="0,8,16,20"/>
+            <Setter Property="MaxLength" Value="4"/>
+
+        </Style>
+
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+
+        <StackPanel Margin="0,24,12,24">
+
+            <Border Background="{StaticResource CardBrush}"
+                    BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="25">
+
+                <StackPanel>
+
+                    <TextBlock Text="FOCUS PREFERENCES"
+                               Foreground="{StaticResource AccentBrush}"
+                               FontSize="13"
+                               Margin="0,0,0,22"/>
+
+                    <UniformGrid Columns="2">
+
+                        <StackPanel>
+
+                            <TextBlock Text="Daily goal (minutes)"/>
+
+                            <TextBox x:Name="DailyGoalInput"
+                                     Style="{StaticResource SettingsInput}"/>
+
+                        </StackPanel>
+
+                        <StackPanel>
+
+                            <TextBlock Text="Default focus duration"/>
+
+                            <TextBox x:Name="DefaultFocusInput"
+                                     Style="{StaticResource SettingsInput}"/>
+
+                        </StackPanel>
+
+                    </UniformGrid>
+
+                    <Separator Margin="0,8,0,24"
+                               Background="#292929"/>
+
+                    <TextBlock Text="POMODORO DEFAULTS"
+                               Foreground="{StaticResource AccentBrush}"
+                               FontSize="13"
+                               Margin="0,0,0,22"/>
+
+                    <UniformGrid Columns="2">
+
+                        <StackPanel>
+
+                            <TextBlock Text="Focus minutes"/>
+
+                            <TextBox x:Name="PomodoroDurationInput"
+                                     Style="{StaticResource SettingsInput}"/>
+
+                        </StackPanel>
+
+                        <StackPanel>
+
+                            <TextBlock Text="Rounds"/>
+
+                            <TextBox x:Name="RoundsInput"
+                                     Style="{StaticResource SettingsInput}"/>
+
+                        </StackPanel>
+
+                        <StackPanel>
+
+                            <TextBlock Text="Short break minutes"/>
+
+                            <TextBox x:Name="ShortBreakInput"
+                                     Style="{StaticResource SettingsInput}"/>
+
+                        </StackPanel>
+
+                        <StackPanel>
+
+                            <TextBlock Text="Long break minutes"/>
+
+                            <TextBox x:Name="LongBreakInput"
+                                     Style="{StaticResource SettingsInput}"/>
+
+                        </StackPanel>
+
+                    </UniformGrid>
+
+                    <CheckBox x:Name="SoundEnabled"
+                              Content="Play sound when a session is completed"
+                              Foreground="{StaticResource PrimaryTextBrush}"
+                              Margin="0,10,0,24"/>
+
+                    <StackPanel Orientation="Horizontal">
+
+                        <Button Content="Save Settings"
+                                Width="170"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Click="Save_Click"/>
+
+                        <Button Content="Reset Defaults"
+                                Width="160"
+                                Height="44"
+                                Margin="12,0,0,0"
+                                Style="{StaticResource DangerButtonStyle}"
+                                Click="Reset_Click"/>
+
+                    </StackPanel>
+
+                    <TextBlock x:Name="SaveStatus"
+                               Margin="0,18,0,0"
+                               Foreground="{StaticResource SuccessBrush}"
+                               TextWrapping="Wrap"/>
+
+                </StackPanel>
+
+            </Border>
+
+            <Border Background="{StaticResource CardBrush}"
+                    BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="25"
+                    Margin="0,18,0,0">
+
+                <StackPanel>
+
+                    <TextBlock Text="PRIVACY AND STORAGE"
+                               Foreground="{StaticResource AccentBrush}"
+                               FontSize="13"/>
+
+                    <TextBlock Text="Your productivity data is stored locally."
+                               Margin="0,18,0,0"
+                               TextWrapping="Wrap"/>
+
+                    <TextBlock Text="No account required."
+                               Margin="0,10,0,0"
+                               Foreground="{StaticResource SecondaryTextBrush}"/>
+
+                    <TextBlock Text="%LOCALAPPDATA%\ColdBlocker"
+                               Margin="0,10,0,0"
+                               Foreground="{StaticResource SecondaryTextBrush}"/>
+
+                    <Button Content="Open Data Folder"
+                            HorizontalAlignment="Left"
+                            Width="190"
+                            Margin="0,20,0,0"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Click="OpenFolder_Click"/>
+
+                </StackPanel>
+
+            </Border>
+
+        </StackPanel>
+
+    </ScrollViewer>
+
+</UserControl>

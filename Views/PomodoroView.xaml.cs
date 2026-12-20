@@ -1,3 +1,4 @@
+using ColdBlocker.Services;
 using System;
 using System.Diagnostics;
 using System.Windows;
@@ -39,7 +40,37 @@ namespace ColdBlocker.Views
 
             timer.Tick += Timer_Tick;
         }
+        public void ApplyDefaultSettings()
+{
+    if (cycleActive || onBreak)
+    {
+        return;
+    }
 
+    var settings = SettingsService.Current;
+
+    focusMinutes = settings.PomodoroMinutes;
+
+    shortBreakMinutes = settings.ShortBreakMinutes;
+
+    longBreakMinutes = settings.LongBreakMinutes;
+
+    totalRounds = settings.PomodoroRounds;
+
+    FocusInput.Text = focusMinutes.ToString();
+
+    ShortBreakInput.Text =
+        shortBreakMinutes.ToString();
+
+    LongBreakInput.Text =
+        longBreakMinutes.ToString();
+
+    RoundsInput.Text = totalRounds.ToString();
+
+    CycleProgress.Maximum = totalRounds;
+
+    ResetCycle();
+}
         public void ConnectDashboard(DashboardView view)
         {
             if (dashboard != null)

@@ -86,7 +86,26 @@ namespace ColdBlocker.Views
         // ==========================================
         // LOAD STATISTICS
         // ==========================================
+        public void ApplyDefaultSettings()
+{
+    if (sessionStarted)
+    {
+        return;
+    }
 
+    int minutes =
+        SettingsService.Current.DefaultFocusMinutes;
+
+    HoursInput.Text =
+        (minutes / 60).ToString();
+
+    MinutesInput.Text =
+        (minutes % 60).ToString();
+
+    SessionDuration = minutes * 60;
+
+    UpdateDisplay();
+}
         private void LoadStatistics()
         {
             try
@@ -969,7 +988,10 @@ namespace ColdBlocker.Views
                 totalFocusSeconds += SessionDuration;
 
                 ResetTimer(true);
-
+                if (SettingsService.Current.PlayCompletionSound)
+{
+    System.Media.SystemSounds.Asterisk.Play();
+}
                 MessageBox.Show(
                     "Focus session completed and saved!",
                     "ColdBlocker",

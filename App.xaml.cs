@@ -48,6 +48,7 @@ namespace ColdBlocker
 
             try
             {
+                SettingsService.Load();
                 DatabaseService.Initialize();
             }
             catch (Exception ex) when (
